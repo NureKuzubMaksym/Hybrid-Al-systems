@@ -1,0 +1,58 @@
+{
+ "problem": "A2",
+ "pipeline": "hybrid",
+ "run": 1,
+ "model": "gemini:gemini-3.1-flash-lite",
+ "timestamp": "2026-12-18T16:57:34",
+ "answer": {
+  "status": "none",
+  "solution": {},
+  "objective": null
+ },
+ "trace": {
+  "attempts": [
+   {
+    "ir": {
+     "variables": {
+      "Algorithms": [
+       1,
+       3
+      ],
+      "Databases": [
+       1,
+       3
+      ],
+      "Networks": [
+       1,
+       3
+      ],
+      "Statistics": [
+       1,
+       3
+      ]
+     },
+     "all_different": [],
+     "constraints": [
+      "Algorithms != Databases",
+      "Databases != Networks",
+      "Networks != Statistics",
+      "Algorithms != Networks",
+      "Databases != Statistics",
+      "Algorithms != Statistics",
+      "Networks != 1"
+     ]
+    },
+    "errors": []
+   }
+  ],
+  "solver": {
+   "status": "none",
+   "n_solutions": 0,
+   "objective": null,
+   "first_solution": null
+  }
+ },
+ "error": null,
+ "seconds": 1.0,
+ "llm_calls": 1
+}

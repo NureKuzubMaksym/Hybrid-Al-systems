@@ -1,0 +1,18 @@
+{
+ "problem": "A2",
+ "pipeline": "monolith",
+ "run": 1,
+ "model": "gemini:gemini-3.1-flash-lite",
+ "timestamp": "2026-12-18T16:57:29",
+ "answer": {
+  "status": "none",
+  "solution": {},
+  "objective": null
+ },
+ "trace": {
+  "reasoning": "Let A=Algorithms, D=Databases, N=Networks, S=Statistics. Constraints: 1) Iryna: A!=D. 2) Oleh: D!=N. 3) Marta: N!=S. 4) Denys: A!=N. 5) Sofiia: D!=S. 6) Yurii: A!=S. 7) N != Monday. From constraints: A cannot be with D, N, or S. This means A must be on a different day than D, N, and S. If A is on Monday, then D, N, and S must be on Tuesday or Wednesday. Since N cannot be Monday, N is already restricted. If A=Monday, then D, N, S must be in {Tuesday, Wednesday}. But D!=N, N!=S, D!=S. This requires at least 3 days for {D, N, S}. Since only Tuesday and Wednesday are available, this is impossible. Thus, A cannot be Monday. Let's try A=Tuesday. Then D, N, S must be in {Monday, Wednesday}. D!=N, N!=S, D!=S. If D=Monday, N=Wednesday, S=Tuesday (Wait, A=Tuesday, so S cannot be Tuesday). Let's try: A=Wednesday. Then D, N, S must be in {Monday, Tuesday}. D!=N, N!=S, D!=S. If D=Monday, N=Tuesday, S=Monday (Wait, D!=S). Let's try: A=Tuesday, D=Monday, N=Wednesday, S=Monday (Wait, D!=S). Let's try: A=Monday (No), A=Tuesday, D=Wednesday, N=Tuesday (No, A!=N), N=Wednesday, D=Monday, S=Tuesday (No, A!=S). Let's re-evaluate: A, D, N, S must be assigned to {Mon, Tue, Wed}. A!=D, A!=N, A!=S. This means A must be on a day where no other exam is held. If A=Monday, then D, N, S must be in {Tue, Wed}. But D, N, S are all connected (D!=N, N!=S, D!=S), so they need 3 days. Impossible. If A=Tuesday, then D, N, S must be in {Mon, Wed}. D!=N, N!=S, D!=S. If D=Mon, N=Wed, S=Mon (No, D!=S). If A=Wednesday, then D, N, S must be in {Mon, Tue}. D!=N, N!=S, D!=S. If D=Mon, N=Tue, S=Mon (No, D!=S). Wait, the constraints are: A!=D, D!=N, N!=S, A!=N, D!=S, A!=S. This means every pair is different! A!=D, A!=N, A!=S, D!=N, D!=S, N!=S. This is a complete graph K4. A complete graph K4 cannot be colored with 3 colors (days). Therefore, no solution exists."
+ },
+ "error": null,
+ "seconds": 2.7,
+ "llm_calls": 1
+}

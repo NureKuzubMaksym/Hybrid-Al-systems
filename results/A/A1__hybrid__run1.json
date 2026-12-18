@@ -1,0 +1,13 @@
+{
+ "problem": "A1",
+ "pipeline": "hybrid",
+ "run": 1,
+ "model": "gemini:gemini-3.1-flash-lite",
+ "timestamp": "2026-12-18T16:57:17",
+ "answer": null,
+ "trace": null,
+ "error": "HybridError: invalid IR after retry: IR build/syntax error: unknown variable: OS_ChromeOS",
+ "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\USER\\hybrid-practice\\src\\run.py\", line 41, in run_one\n    out = PIPELINES[name].solve(problem)\n  File \"C:\\Users\\USER\\hybrid-practice\\src\\hybrid.py\", line 197, in solve\n    raise HybridError(\"invalid IR after retry: \" + \"; \".join(errors))\nhybrid.HybridError: invalid IR after retry: IR build/syntax error: unknown variable: OS_ChromeOS\n",
+ "seconds": 7.0,
+ "llm_calls": 2
+}
