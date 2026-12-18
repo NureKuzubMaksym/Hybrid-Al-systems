@@ -100,7 +100,7 @@ def _call(prompt: str, system: Optional[str], schema: Optional[dict], temperatur
                 from google import genai
             except ImportError as e:
                 raise RuntimeError("The gemini backend needs the client library: pip install google-genai") from e
-            client = genai.Client()                # reads GEMINI_API_KEY from the environment
+            client = genai.Client(http_options={"api_version": "v1beta"})                # reads GEMINI_API_KEY from the environment
             config = {"temperature": temperature}
             if system:
                 config["system_instruction"] = system
