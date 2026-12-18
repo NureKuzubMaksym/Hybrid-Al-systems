@@ -4,11 +4,11 @@
 
 This is the main thing your team builds. The plumbing is here; the parts marked TODO(team) are yours.
 Suggested order of work:
-    1. write FORMALIZER_PROMPT and get formalize() returning sensible IR for one simple problem;
-    2. implement validate_ir();
-    3. add ONE retry with feedback in solve();
-    4. fix run_solver() so that "unique" and "multiple" can be told apart;
-    5. (extension) replace the LLM-based present() with deterministic code for some problem types.
+1. write FORMALIZER_PROMPT and get formalize() returning sensible IR for one simple problem;
+2. implement validate_ir();
+3. add ONE retry with feedback in solve();
+4. fix run_solver() so that "unique" and "multiple" can be told apart;
+5. (extension) replace the LLM-based present() with deterministic code for some problem types.
 
 See docs/ir.md for the IR format.
 """
@@ -48,13 +48,24 @@ Variable names must be identifiers: letters, digits and underscores only, no spa
 
 SYSTEM = "You translate logic puzzles into a formal constraint representation. You answer only with JSON."
 
-# TODO(team): this prompt is the heart of the hybrid pipeline. Things worth considering:
-#   * how should the model choose variables? (one variable per entity? per attribute value?)
-#   * how should it encode positions, days, "morning/afternoon", "next to", "between", "at most"?
-#   * facts that the text does not state but that the model must know (calendar, working week, ...);
-#   * a worked example (few-shot) on a puzzle that is NOT in your set;
-#   * how to encode knights and knaves: a statement S by person X becomes  X == (S).
 FORMALIZER_PROMPT = """Translate the puzzle below into the IR format. Do not solve the puzzle.
+
+Rules:
+- Use clear identifier names (letters, digits, underscores; no spaces).
+- Prefer one integer variable per entity or slot; keep domains as small as possible.
+- For boolean conditions inside arithmetic, use comparisons like "(A == 1) + (B == 1) == 1".
+- For knights-and-knaves statements, encode truth-teller as 1 and liar as 0, and model "X says S" as "X == (<S>)".
+- Include implicit real-world facts only when needed by the puzzle (e.g. calendar days, weekdays, ordering).
+- Do not add commentary outside JSON.
+
+Example (demo puzzle, NOT from any team set):
+Puzzle: Regional, Intercity, and Express depart at distinct hours from 1 to 3. Express is not 1. Regional leaves earlier than Intercity. Intercity is not 3.
+IR:
+{{
+  "variables": {{"Regional": [1, 3], "Intercity": [1, 3], "Express": [1, 3]}},
+  "all_different": [["Regional", "Intercity", "Express"]],
+  "constraints": ["Express != 1", "Regional < Intercity", "Intercity != 3"]
+}}
 
 {ir_spec}
 
@@ -72,25 +83,69 @@ def formalize(problem: dict, feedback: Optional[str] = None) -> dict:
 
 
 def validate_ir(ir: dict) -> list:
-    """Return a list of human-readable error messages; an empty list means the IR is valid.
+    """Return a list of human-readable error messages; an empty list means the IR is valid."""
+    errors: list[str] = []
+    if not isinstance(ir, dict):
+        return ["IR must be a JSON object."]
 
-    TODO(team). Things to check:
-      * every domain is [lo, hi] with lo <= hi, or {"values": [...]} with integers;
-      * every name used in all_different / constraints / objective is a declared variable;
-      * every constraint parses and uses only allowed syntax.
-    Hint: ir_solver.build(ir) raises ValueError with a readable message for unknown variables and
-    unsupported syntax - you can call it inside try/except and turn the exception into an error message.
-    """
-    return []
+    variables = ir.get("variables")
+    if not isinstance(variables, dict) or not variables:
+        errors.append("variables must be a non-empty object.")
+        return errors
+
+    for name, domain in variables.items():
+        if not isinstance(name, str) or not name.isidentifier():
+            errors.append(f"invalid variable name: {name!r}")
+            continue
+        if isinstance(domain, list):
+            if len(domain) != 2 or not all(type(x) is int for x in domain):
+                errors.append(f"domain for {name} must be [lo, hi] of integers.")
+            elif domain[0] > domain[1]:
+                errors.append(f"domain for {name} has lo > hi: {domain}.")
+        elif isinstance(domain, dict) and set(domain.keys()) == {"values"}:
+            vals = domain["values"]
+            if not isinstance(vals, list) or not vals or not all(type(x) is int for x in vals):
+                errors.append(f"domain values for {name} must be a non-empty list of integers.")
+        else:
+            errors.append(f"unsupported domain for {name}: {domain!r}")
+
+    all_diff = ir.get("all_different", [])
+    if not isinstance(all_diff, list):
+        errors.append("all_different must be a list of variable-name lists.")
+    else:
+        for group in all_diff:
+            if not isinstance(group, list) or not all(isinstance(v, str) for v in group):
+                errors.append(f"invalid all_different group: {group!r}")
+                continue
+            for v in group:
+                if v not in variables:
+                    errors.append(f"unknown variable in all_different: {v}")
+
+    constraints = ir.get("constraints", [])
+    if not isinstance(constraints, list) or not all(isinstance(c, str) for c in constraints):
+        errors.append("constraints must be a list of strings.")
+
+    objective = ir.get("objective")
+    if objective is not None:
+        if not isinstance(objective, dict) or len(objective) != 1:
+            errors.append("objective must have a single 'maximize' or 'minimize' key.")
+        else:
+            key, expr = next(iter(objective.items()))
+            if key not in ("maximize", "minimize") or not isinstance(expr, str):
+                errors.append(f"invalid objective spec: {objective!r}")
+
+    if not errors:
+        try:
+            ir_solver.build(ir)
+        except (ValueError, KeyError) as e:
+            errors.append(f"IR build/syntax error: {e}")
+
+    return errors
 
 
 def run_solver(ir: dict) -> dict:
-    """Run Z3 on the IR. Returns {"status": ..., "solutions": [...], "objective": ...}.
-
-    TODO(team): with limit=1 the solver stops after the first solution, so it reports "unique" even when
-    several solutions exist. Think about what limit you need to tell "unique" from "multiple".
-    """
-    return ir_solver.solve(ir, limit=1)
+    """Run Z3 on the IR. limit=2 distinguishes 'unique' (1) from 'multiple' (>=2)."""
+    return ir_solver.solve(ir, limit=2)
 
 
 PRESENT_PROMPT = """A puzzle has been solved by a constraint solver. Rewrite the solver's result in the required
@@ -133,10 +188,13 @@ def solve(problem: dict) -> dict:
     errors = validate_ir(ir)
     trace["attempts"].append({"ir": ir, "errors": errors})
 
-    # TODO(team): if `errors` is not empty, make ONE more attempt:
-    #   ir = formalize(problem, feedback="\n".join(errors)); errors = validate_ir(ir); record it in trace.
     if errors:
-        raise HybridError("invalid IR: " + "; ".join(errors))
+        feedback = "\n".join(errors)
+        ir = formalize(problem, feedback=feedback)
+        errors = validate_ir(ir)
+        trace["attempts"].append({"ir": ir, "errors": errors})
+        if errors:
+            raise HybridError("invalid IR after retry: " + "; ".join(errors))
 
     try:
         result = run_solver(ir)
